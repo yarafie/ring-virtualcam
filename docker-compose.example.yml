@@ -1,0 +1,46 @@
+# Example compose file: one container per Ring camera.
+# Shared settings live in the two x- blocks; each camera only needs its own few values.
+# Replace everything in <angle brackets>.
+
+x-ring-virtualcam: &ring-virtualcam
+  build: .
+  pull_policy: build
+  image: ring-virtualcam:local
+  restart: unless-stopped
+  volumes:
+    - ring-virtualcam-data:/data
+
+x-ring-env: &ring-env
+  MQTT_HOST: "<mqtt broker ip>"         # the broker ring-mqtt publishes to
+  # MQTT_USER: "<user>"
+  # MQTT_PASS: "<password>"
+  LIVE_SECONDS: "20"
+  TZ: "<your/timezone>"                 # e.g. Europe/London, so log and overlay times are local
+  OSD_SIZE: "22"
+
+services:
+  ring-frontdoor:
+    <<: *ring-virtualcam
+    container_name: ring-frontdoor
+    environment:
+      <<: *ring-env
+      RING_DEVICE_ID: "<camera id>"
+      CAMERA_NAME: "FrontDoor"
+      OSD_NAME: "FrontDoor"
+      RING_LIVE_URL: "rtsp://<ring-mqtt host>:8554/<camera id>_live"
+      OUT_URL: "rtsp://<go2rtc host>:8554/FrontDoor"
+
+  # Another camera: copy the block above and change the name, id and stream.
+  # ring-kitchen:
+  #   <<: *ring-virtualcam
+  #   container_name: ring-kitchen
+  #   environment:
+  #     <<: *ring-env
+  #     RING_DEVICE_ID: "<camera id>"
+  #     CAMERA_NAME: "Kitchen"
+  #     OSD_NAME: "Kitchen"
+  #     RING_LIVE_URL: "rtsp://<ring-mqtt host>:8554/<camera id>_live"
+  #     OUT_URL: "rtsp://<go2rtc host>:8554/Kitchen"
+
+volumes:
+  ring-virtualcam-data:

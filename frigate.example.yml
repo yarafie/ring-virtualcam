@@ -1,0 +1,29 @@
+# Frigate config snippet for one virtual camera.
+# Merge these into your existing Frigate config.yml.
+
+go2rtc:
+  streams:
+    # Left empty on purpose: ring_virtual_cam.py pushes the video into it.
+    FrontDoor:
+
+cameras:
+  FrontDoor:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/FrontDoor
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+            - record
+    detect:
+      width: 1280      # the script always outputs WIDTH x HEIGHT (default 1280x720)
+      height: 720
+      fps: 5           # match FPS (default 5)
+    motion:
+      improve_contrast: true
+      mask:
+        # The overlay clock changes every second during live video; keep it out of motion detection.
+        osd_overlay:
+          friendly_name: OSD overlay
+          enabled: true
+          coordinates: 0,0.92,1,0.92,1,1,0,1
